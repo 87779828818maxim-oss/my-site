@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Заявки — КАПЛЯ</title>
+<style>
+:root {
+  --green: #1A6B3C;
+  --green-dark: #114428;
+  --green-light: #E6F4EC;
+  --orange: #D4500A;
+  --bg: #F2F4F3;
+  --white: #fff;
+  --border: #D8DDD9;
+  --muted: #888;
+  --text: #1A1A1A;
+  --radius: 12px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
+
+/* SCREENS */
+.screen { display: none; flex-direction: column; height: 100vh; height: 100dvh; }
+.screen.active { display: flex; }
+
+/* HEADER */
+.hdr {
+  background: var(--green-dark);
+  color: #fff;
+  padding: 14px 16px 10px;
+  flex-shrink: 0;
+}
+.hdr-top { display: flex; align-items: center; justify-content: space-between; }
+.hdr-logo { font-size: 20px; font-weight: 800; color: #8FD4A8; letter-spacing: 0.5px; }
+.hdr-badge { background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+.hdr-sub { font-size: 11px; color: #6DAA88; margin-top: 4px; }
+
+/* SEARCH */
+.search-wrap { padding: 10px 12px 6px; background: var(--green-dark); flex-shrink: 0; }
+.search-input {
+  width: 100%; padding: 10px 14px; border: none; border-radius: 10px;
+  font-size: 15px; background: rgba(255,255,255,0.15); color: #fff;
+  outline: none; font-family: inherit;
+}
+.search-input::placeholder { color: rgba(255,255,255,0.5); }
+
+/* TABS */
+.tabs-wrap {
+  padding: 8px 12px;
+  overflow-x: auto;
+  display: flex;
+  gap: 6px;
+  background: var(--green-dark);
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.tabs-wrap::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 6px 14px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,0.25);
+  background: transparent; color: rgba(255,255,255,0.7); font-size: 12px;
+  font-weight: 600; white-space: nowrap; cursor: pointer; font-family: inherit;
+  transition: all .15s;
+}
+.tab.active { background: var(--white); border-color: var(--white); color: var(--green-dark); }
+
+/* CART FAB */
+.cart-fab {
+  position: fixed; bottom: calc(16px + var(--safe-bottom)); right: 16px;
+  background: var(--orange); color: #fff; border: none;
+  border-radius: 28px; padding: 14px 20px;
+  font-size: 15px; font-weight: 700; font-family: inherit;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 4px 20px rgba(212,80,10,0.45);
+  cursor: pointer; z-index: 50;
+  transition: transform .1s;
+}
+.cart-fab:active { transform: scale(0.96); }
+.cart-fab.hidden { display: none; }
+.fab-count {
+  background: #fff; color: var(--orange); border-radius: 12px;
+  padding: 1px 7px; font-size: 13px; font-weight: 800;
+}
+
+/* CATALOG SCROLL */
+.catalog-scroll { flex: 1; overflow-y: auto; padding: 8px 12px 90px; }
+
+/* SECTION */
+.sec-title {
+  font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--green); padding: 14px 0 6px; border-bottom: 2px solid var(--green-light);
+  margin-bottom: 8px;
+}
+
+/* PRODUCT ROW */
+.prod-row {
+  background: var(--white); border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  padding: 12px 14px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 12px;
+  transition: border-color .15s;
+}
+.prod-row.in-cart { border-color: var(--green); background: var(--green-light); }
+.prod-info { flex: 1; min-width: 0; }
+.prod-name { font-size: 14px; font-weight: 500; line-height: 1.35; }
+.prod-pack { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.prod-price { font-size: 16px; font-weight: 700; color: var(--orange); margin-top: 3px; white-space: nowrap; }
+.prod-ctrl { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
+.ctrl-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 1.5px solid var(--border); background: var(--white);
+  font-size: 20px; font-weight: 700; color: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.ctrl-btn:active { background: var(--green-light); }
+.ctrl-input {
+  width: 44px; text-align: center; border: none; background: transparent;
+  font-size: 16px; font-weight: 700; font-family: inherit;
+  color: var(--text); outline: none; padding: 0 4px;
+}
+.no-results { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 15px; }
+
+/* ===== CART SCREEN ===== */
+.cart-hdr {
+  background: var(--green-dark); color: #fff;
+  padding: 14px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.back-btn {
+  background: none; border: none; color: #fff; font-size: 24px;
+  cursor: pointer; padding: 0 6px 0 0; line-height: 1;
+}
+.cart-hdr-title { font-size: 18px; font-weight: 700; flex: 1; }
+
+.cart-scroll { flex: 1; overflow-y: auto; padding: 12px 12px 0; }
+
+/* CLIENT FORM */
+.form-card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1.5px solid var(--border); padding: 14px; margin-bottom: 12px;
+}
+.form-card h3 { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.form-field { margin-bottom: 10px; }
+.form-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.form-field input, .form-field textarea {
+  width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+  border-radius: 9px; font-size: 15px; font-family: inherit;
+  background: var(--bg); outline: none; color: var(--text);
+}
+.form-field input:focus, .form-field textarea:focus { border-color: var(--green); background: #fff; }
+.form-field textarea { resize: none; }
+
+/* PAY TOGGLE */
+.pay-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.pay-opt {
+  flex: 1; padding: 10px; border: 1.5px solid var(--border);
+  border-radius: 10px; background: var(--white); font-size: 14px;
+  font-weight: 600; cursor: pointer; font-family: inherit; text-align: center;
+  transition: all .15s;
+}
+.pay-opt.sel { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* CART ITEMS */
+.cart-items-card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1.5px solid var(--border); margin-bottom: 12px; overflow: hidden;
+}
+.ci {
+  display: flex; align-items: center; padding: 10px 14px;
+  border-bottom: 1px solid var(--border); gap: 10px;
+}
+.ci:last-child { border-bottom: none; }
+.ci-name { flex: 1; font-size: 13px; line-height: 1.35; }
+.ci-right { text-align: right; flex-shrink: 0; }
+.ci-qty { font-size: 11px; color: var(--muted); }
+.ci-sum { font-size: 14px; font-weight: 700; }
+.ci-del { background: none; border: none; color: #CCC; font-size: 20px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.ci-del:active { color: var(--orange); }
+.cart-empty-msg { text-align: center; color: var(--muted); padding: 30px; font-size: 14px; }
+
+/* TOTAL BAR */
+.total-bar {
+  background: var(--white); border-radius: var(--radius);
+  border: 1.5px solid var(--green); padding: 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 18px; font-weight: 800; margin-bottom: 12px;
+}
+.total-bar span:last-child { color: var(--orange); }
+
+/* SUBMIT */
+.submit-wrap { padding: 0 0 calc(16px + var(--safe-bottom)); }
+.submit-btn {
+  width: 100%; padding: 16px; background: var(--green); color: #fff;
+  border: none; border-radius: var(--radius); font-size: 17px; font-weight: 800;
+  cursor: pointer; font-family: inherit; letter-spacing: 0.3px;
+}
+.submit-btn:active { background: var(--green-dark); }
+.submit-btn:disabled { background: var(--border); color: var(--muted); }
+.clear-link {
+  display: block; text-align: center; margin-top: 10px;
+  color: var(--orange); font-size: 13px; cursor: pointer; padding: 4px;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  z-index: 200; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--white); border-radius: 20px 20px 0 0;
+  padding: 20px 16px calc(20px + var(--safe-bottom));
+  width: 100%; max-height: 85vh; display: flex; flex-direction: column;
+}
+.modal h2 { font-size: 18px; color: var(--green); margin-bottom: 12px; }
+.modal pre {
+  flex: 1; overflow-y: auto; background: var(--bg); border-radius: 10px;
+  padding: 14px; font-size: 12px; font-family: 'Courier New', monospace;
+  white-space: pre-wrap; margin-bottom: 14px; line-height: 1.7;
+}
+.modal-btns { display: flex; gap: 8px; flex-shrink: 0; }
+.modal-btns button {
+  flex: 1; padding: 13px 6px; border-radius: 10px; font-size: 14px;
+  font-weight: 700; cursor: pointer; font-family: inherit; border: 1.5px solid transparent;
+}
+.mbtn-copy { background: var(--green); color: #fff; }
+.mbtn-print { background: var(--white); border-color: var(--green); color: var(--green); }
+.mbtn-close { background: var(--white); border-color: var(--border); color: var(--text); }
+.mbtn-new { background: var(--orange); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN 1: CATALOG ===== -->
+<div class="screen active" id="screenCatalog">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-logo">💧 КАПЛЯ</div>
+      <div class="hdr-badge">ИЮНЬ 2026</div>
+    </div>
+    <div class="hdr-sub">ПОТАНИНА 15Б · 8 777 264 19 81</div>
+  </div>
+  <div class="search-wrap">
+    <input class="search-input" type="search" id="searchInput" placeholder="🔍 Поиск товара..." oninput="filterProducts()" autocomplete="off">
+  </div>
+  <div class="tabs-wrap" id="tabsWrap"></div>
+  <div class="catalog-scroll" id="catalogScroll"></div>
+  <button class="cart-fab hidden" id="cartFab" onclick="openCart()">
+    🛒 Корзина <span class="fab-count" id="fabCount">0</span>
+  </button>
+</div>
+
+<!-- ===== SCREEN 2: CART ===== -->
+<div class="screen" id="screenCart">
+  <div class="cart-hdr">
+    <button class="back-btn" onclick="goBack()">‹</button>
+    <div class="cart-hdr-title">Оформить заявку</div>
+  </div>
+  <div class="cart-scroll">
+    <div class="form-card">
+      <h3>Данные клиента</h3>
+      <div class="form-field">
+        <label>ФИО / Название магазина</label>
+        <input type="text" id="clientName" placeholder="Введите имя или название">
+      </div>
+      <div class="form-field">
+        <label>Телефон</label>
+        <input type="tel" id="clientPhone" placeholder="+7...">
+      </div>
+      <div class="form-field">
+        <label>Адрес / Примечание</label>
+        <textarea id="clientNote" rows="2" placeholder="Адрес доставки, комментарий..."></textarea>
+      </div>
+    </div>
+
+    <div class="pay-row">
+      <button class="pay-opt sel" id="pay-cash" onclick="selectPay('cash')">💵 Наличные</button>
+      <button class="pay-opt" id="pay-card" onclick="selectPay('card')">💳 Безнал</button>
+    </div>
+
+    <div class="cart-items-card" id="cartItemsList">
+      <div class="cart-empty-msg">Корзина пуста</div>
+    </div>
+
+    <div class="total-bar">
+      <span>Итого:</span>
+      <span id="cartTotal">0 ₸</span>
+    </div>
+
+    <div class="submit-wrap">
+      <button class="submit-btn" id="submitBtn" onclick="submitOrder()">✅ Оформить заявку</button>
+      <span class="clear-link" onclick="clearCart()">Очистить корзину</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>✅ Заявка сформирована</h2>
+    <pre id="orderText"></pre>
+    <div class="modal-btns">
+      <button class="mbtn-copy" onclick="copyOrder()">📋 Копировать</button>
+      <button class="mbtn-print" onclick="printOrder()">🖨 Печать</button>
+      <button class="mbtn-new" onclick="newOrder()">🆕 Новая</button>
+      <button class="mbtn-close" onclick="closeModal()">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================== ПРАЙС ==================
+const PRODUCTS = [
+  // МАСЛО
+  {cat:"МАСЛО",name:"МАСЛО 0,9 Л",pack:"9 ШТ",price:690},
+  {cat:"МАСЛО",name:"МАСЛО 1,5 Л",pack:"",price:1100},
+  {cat:"МАСЛО",name:"МАСЛО 1,9 Л",pack:"",price:1450},
+  {cat:"МАСЛО",name:"МАСЛО 2,9 Л",pack:"",price:2150},
+  {cat:"МАСЛО",name:"МАСЛО 3,5 Л",pack:"",price:2350},
+  {cat:"МАСЛО",name:"МАСЛО 4,5 Л",pack:"",price:3050},
+  {cat:"МАСЛО",name:"МАСЛО 5 Л ЗОЛОТАЯ КАПЛЯ",pack:"",price:3300},
+  {cat:"МАСЛО",name:"МАСЛО 5 Л",pack:"",price:3250},
+  {cat:"МАСЛО",name:"МАСЛОЗАВОД 1 Л",pack:"",price:825},
+  {cat:"МАСЛО",name:"МАСЛОЗАВОД 5 Л",pack:"",price:4120},
+  {cat:"МАСЛО",name:"МАСЛО РАФ. 1Л «РЕЦЕПТ АЛТАЯ» (НАЛ)",pack:"15 ШТ",price:825},
+  {cat:"МАСЛО",name:"МАСЛО РАФ. 1Л «РЕЦЕПТ АЛТАЯ» (БЕЗНАЛ)",pack:"15 ШТ",price:860},
+  {cat:"МАСЛО",name:"МАСЛО РАФ. 1Л «РЕЦЕПТ АЛТАЯ» БЛОК 3ШТ",pack:"3 ШТ",price:4280},
+
+  // МАКАРОНЫ
+  {cat:"МАКАРОНЫ",name:"СПАГЕТТИ (БЕЗНАЛ)",pack:"5 КГ",price:405,step:5},
+  {cat:"МАКАРОНЫ",name:"СПАГЕТТИ (НАЛ)",pack:"5 КГ",price:390,step:5},
+  {cat:"МАКАРОНЫ",name:"МАКРОНЫ 5КГ СПИРАЛЬ/РОЖОК/ПЕРО",pack:"5 КГ",price:405,step:5},
+  {cat:"МАКАРОНЫ",name:"ЛАПША «ЧАБРЕЦ» 10 КГ (БЕЗНАЛ)",pack:"1 УП",price:4100},
+  {cat:"МАКАРОНЫ",name:"ЛАПША «ЧАБРЕЦ» 10 КГ (НАЛ)",pack:"1 УП",price:3930},
+  {cat:"МАКАРОНЫ",name:"ЛАПША «ЧАБРЕЦ» 5 КГ (БЕЗНАЛ)",pack:"1 УП",price:2280},
+  {cat:"МАКАРОНЫ",name:"ЛАПША «ЧАБРЕЦ» 5 КГ (НАЛ)",pack:"1 УП",price:2230},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ГАРНИРНАЯ 700 ГР",pack:"14 ШТ",price:455},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ЛАГМАН 750 ГР",pack:"14 ШТ",price:470},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ЯИЧНАЯ КРАСНАЯ 750 ГР",pack:"14 ШТ",price:455},
+  {cat:"МАКАРОНЫ",name:"ЖАЙМА «ЖЕНЕШЕ» 300 ГР",pack:"27 ШТ",price:405},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ГАРНИРНАЯ 900 ГР",pack:"12 ШТ",price:625},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ЯИЧНАЯ 900 ГР",pack:"12 ШТ",price:625},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ЯИЧНАЯ 1,4 КГ",pack:"10 ШТ",price:835},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ФАСОВАННАЯ 1,4 КГ",pack:"10 ШТ",price:835},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ГАРН. ЯИЧНАЯ 350 ГР",pack:"20 ШТ",price:260},
+  {cat:"МАКАРОНЫ",name:"ЛАПША ВОЛНИСТАЯ 300 ГР",pack:"20 ШТ",price:235},
+  {cat:"МАКАРОНЫ",name:"ЛАПША 65 ГР",pack:"24 ШТ",price:120},
+  {cat:"МАКАРОНЫ",name:"ЛАПША 100 ГР",pack:"20 ШТ",price:180},
+
+  // ЛАПША КАН
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 105 ГР",pack:"24 ШТ",price:325},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 113 ГР",pack:"12 ШТ",price:560},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 90 ГР",pack:"24 ШТ",price:270},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 97 ГР",pack:"12 ШТ",price:400},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 93 ГР",pack:"24 ШТ",price:270},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 101 ГР",pack:"12 ШТ",price:400},
+  {cat:"ЛАПША КАН",name:"ЛАПША КАН 129 ГР",pack:"24 ШТ",price:335},
+
+  // ЛАПША СЕZARO
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЛАГМАННАЯ 1000 ГР",pack:"10 ШТ",price:1174},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЛАГМАННАЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЛАГМАННАЯ 350 ГР",pack:"18 ШТ",price:452},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ВОЛНИСТАЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO КЛАССИЧЕСКАЯ 1000 ГР",pack:"10 ШТ",price:1174},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO КЛАССИЧЕСКАЯ 350 ГР",pack:"18 ШТ",price:452},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO КЛАССИЧЕСКАЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЭКСПРЕСС 1000 ГР",pack:"10 ШТ",price:1174},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЭКСПРЕСС 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ЭКСПРЕСС 350 ГР",pack:"18 ШТ",price:452},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO СУПОВАЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO СУПОВАЯ 350 ГР",pack:"18 ШТ",price:452},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ДОМАШНЯЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO ВОСТОЧНАЯ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO КЕРЕМЕТ 500 ГР",pack:"15 ШТ",price:602},
+  {cat:"ЛАПША СЕZARO",name:"СЕZARO КЕРЕМЕТ 350 ГР",pack:"18 ШТ",price:452},
+  {cat:"ЛАПША СЕZARO",name:"ЖАЙМА СЕZARO 300 ГР ПРЕМИУМ",pack:"30 ШТ",price:452},
+
+  // АЙДОНИ ФАСОВКА
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ПЕРЛОВКА АЙДОНИ 0,8 КГ",pack:"10 ШТ",price:260},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ФАСОЛЬ АЙДОНИ 0,8 КГ",pack:"10 ШТ",price:1000},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ГРЕЧКА 0,8 КГ",pack:"10 ШТ",price:390},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ПШЕНО 0,8 КГ",pack:"10 ШТ",price:325},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"РИС БАРАКАТ 0,8 КГ",pack:"10 ШТ",price:510},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"РИС АКМАРЖАН 0,8 КГ",pack:"10 ШТ",price:500},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ГЕРКУЛЕС 0,4 КГ",pack:"10 ШТ",price:180},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"МАНКА 0,8 КГ",pack:"10 ШТ",price:370},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ЧЕЧЕВИЦА 0,8 КГ",pack:"10 ШТ",price:680},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ГОРОХ 0,8 КГ",pack:"10 ШТ",price:370},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"ЯЧНЕВАЯ 0,8 КГ",pack:"10 ШТ",price:230},
+  {cat:"АЙДОНИ (ФАСОВКА)",name:"КУКУРУЗНАЯ КРУПА 0,8 КГ",pack:"10 ШТ",price:420},
+
+  // КРУПЫ ВЕСОВЫЕ
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГОРОХ АЙДОНИ 3 КГ",pack:"24 КГ",price:390,step:3},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГРЕЧКА АЙДОНИ 3 КГ",pack:"24 КГ",price:420,step:3},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС АКМАРЖАН АЙДОНИ 3 КГ",pack:"24 КГ",price:440,step:3},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС АКМАРЖАН АЙДОНИ 5 КГ",pack:"25 КГ",price:435,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ ЗЕЛЁНЫЙ 5 КГ",pack:"25 КГ",price:540,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ ЗЕЛЁНЫЙ 3 КГ",pack:"24 КГ",price:540,step:3},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ ЗЕЛЁНЫЙ 2 КГ",pack:"20 КГ",price:540,step:2},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ АС ПАЛАУ 5 КГ",pack:"25 КГ",price:500,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ АС ПАЛАУ 3 КГ",pack:"24 КГ",price:500,step:3},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС БАРАКАТ АС ПАЛАУ 2 КГ",pack:"20 КГ",price:500,step:2},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС ШЛИФОВАННЫЙ ЭЛИТА 25 КГ",pack:"25 КГ",price:380,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС КАМАЛИНО «ЯНТАРЬ» 25 КГ",pack:"25 КГ",price:540,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС КАМАЛИНО «ЯНТАРЬ» 5 КГ",pack:"5 КГ",price:540,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС КАМАЛИНО «ЯНТАРЬ» 3 КГ",pack:"3 КГ",price:540},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС ШЛИФ. ЭЛИТА «ЯНТАРЬ» СИНИЙ 4,5 КГ",pack:"4,5 КГ",price:540},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИС ШЛИФ. ЭЛИТА «ЛИДЕР» ЗОЛОТОЙ 4,5 КГ",pack:"4,5 КГ",price:540},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ЧЕЧЕВИЦА ВЕСОВАЯ",pack:"",price:520,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГРЕЧКА ВЕСОВАЯ 25 КГ",pack:"25 КГ",price:290,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИСОВАЯ СЕЧКА 25 КГ",pack:"25 КГ",price:170,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"РИСОВАЯ СЕЧКА 5 КГ",pack:"5 КГ",price:180,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГРЕЧНЕВАЯ СЕЧКА 25 КГ",pack:"25 КГ",price:200,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГРЕЧНЕВАЯ СЕЧКА 5 КГ",pack:"5 КГ",price:215,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГОРОХ 5/10 КГ",pack:"5/10 КГ",price:310,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГОРОХ ВЕСОВОЙ",pack:"",price:260,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ЯЧКА ВЕСОВАЯ 25 КГ",pack:"25 КГ",price:210,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ЯЧКА ВЕСОВАЯ 5 КГ",pack:"5 КГ",price:225,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ПЕРЛОВКА ВЕСОВАЯ 25 КГ",pack:"25 КГ",price:210,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ПЕРЛОВКА ВЕСОВАЯ 5 КГ",pack:"5 КГ",price:225,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ПШЕНО ВЕСОВОЕ",pack:"",price:220,step:5},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"ГЕРКУЛЕС ВЕСОВОЙ 25 КГ",pack:"25 КГ",price:240,step:25},
+  {cat:"КРУПЫ ВЕСОВЫЕ",name:"КУКУРУЗНАЯ КРУПА ВЕСОВАЯ 25 КГ",pack:"25 КГ",price:340,step:25},
+
+  // САХАР / СОЛЬ
+  {cat:"САХАР / СОЛЬ",name:"САХАР 5 КГ",pack:"5 КГ",price:500,step:5},
+  {cat:"САХАР / СОЛЬ",name:"САХАР ВЕСОВОЙ 50 КГ",pack:"50 КГ",price:470,step:50},
+  {cat:"САХАР / СОЛЬ",name:"САХАР ВЕСОВОЙ 25 КГ",pack:"25 КГ",price:480,step:25},
+  {cat:"САХАР / СОЛЬ",name:"САХАР 25 КГ (С ДОКУМЕНТАМИ)",pack:"25 КГ",price:490,step:25},
+  {cat:"САХАР / СОЛЬ",name:"РАФИНАД 1 КГ",pack:"12 ШТ",price:700},
+  {cat:"САХАР / СОЛЬ",name:"РАФИНАД 250 ГР",pack:"40 ШТ",price:265},
+  {cat:"САХАР / СОЛЬ",name:"СОЛЬ «АРАЛТУЗ» 30 КГ",pack:"30 КГ",price:85},
+  {cat:"САХАР / СОЛЬ",name:"СОЛЬ «АРАЛТУЗ» 10 КГ",pack:"10 КГ",price:85},
+  {cat:"САХАР / СОЛЬ",name:"СОЛЬ НЕЙ. 1КГ «АССОЛЬ»",pack:"30 КГ",price:100},
+  {cat:"САХАР / СОЛЬ",name:"СОЛЬ «ASTAU» 1КГ ЙОДИРОВАННАЯ",pack:"30 КГ",price:100},
+  {cat:"САХАР / СОЛЬ",name:"СОЛЬ «АРАЛТУЗ» 3 КГ",pack:"24 КГ",price:140},
+
+  // МУКА
+  {cat:"МУКА",name:"МУКА В/СОРТ 25 КГ",pack:"25 КГ",price:260},
+  {cat:"МУКА",name:"МУКА В/СОРТ 10/5 КГ",pack:"10/5 КГ",price:285},
+  {cat:"МУКА",name:"МУКА В/СОРТ 2 КГ",pack:"2 КГ",price:600},
+  {cat:"МУКА",name:"МУКА 1-С 25 КГ",pack:"25 КГ",price:190},
+  {cat:"МУКА",name:"МУКА 1-С 10/5 КГ",pack:"10/5 КГ",price:230},
+
+  // БУТЫЛКИ
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 0,5 Л",pack:"100 ШТ",price:60,step:100},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 1 Л",pack:"50 ШТ",price:65,step:50},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 1,5 Л",pack:"50 ШТ",price:70,step:50},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 2 Л",pack:"50 ШТ",price:75,step:50},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 3 Л",pack:"25 ШТ",price:95,step:25},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 5 Л (15 ШТ)",pack:"15 ШТ",price:200,step:15},
+  {cat:"БУТЫЛКИ (ПЭТ)",name:"БУТЫЛКА 5 Л (32 ШТ)",pack:"32 ШТ",price:200,step:32},
+
+  // ТОМАТНАЯ ПАСТА
+  {cat:"ТОМАТНАЯ ПАСТА",name:"ТОМАТ. ПАСТА 280 ГР СТЕКЛО",pack:"15 ШТ",price:385},
+  {cat:"ТОМАТНАЯ ПАСТА",name:"ТОМАТ. ПАСТА 1 Л СТЕКЛО",pack:"8 ШТ",price:920},
+  {cat:"ТОМАТНАЯ ПАСТА",name:"ТОМАТ. ПАСТА 3 КГ ВЕДРО",pack:"2 ШТ",price:2380},
+  {cat:"ТОМАТНАЯ ПАСТА",name:"ТОМАТ. ПАСТА 800 ГР Ж/Б",pack:"8 ШТ",price:800},
+  {cat:"ТОМАТНАЯ ПАСТА",name:"ТОМАТ. ПАСТА 500 ГР СТЕКЛО",pack:"36 ШТ",price:560},
+
+  // УКСУС
+  {cat:"УКСУС",name:"УКСУС 70% СТЕКЛО 0,16 КГ",pack:"24 ШТ",price:280},
+  {cat:"УКСУС",name:"УКСУС 70% ПЭТ 0,17 КГ",pack:"24 ШТ",price:192},
+  {cat:"УКСУС",name:"УКСУС 9% 0,45 КГ ПЭТ",pack:"12 ШТ",price:180},
+  {cat:"УКСУС",name:"УКСУС 9% 0,9 КГ ПЭТ",pack:"12 ШТ",price:282},
+  {cat:"УКСУС",name:"УКСУС ВИННЫЙ КРАСНЫЙ 6% 0,45 КГ",pack:"12 ШТ",price:325},
+  {cat:"УКСУС",name:"УКСУС ВИННЫЙ БЕЛЫЙ 6% 0,45 КГ",pack:"12 ШТ",price:325},
+  {cat:"УКСУС",name:"ПОЧАТКИ КУКУРУЗЫ",pack:"18 ШТ",price:780},
+
+  // ГИГИЕНА
+  {cat:"ГИГИЕНА",name:"ЕЖЕДНЕВКИ 40 ШТ",pack:"40 ШТ",price:480},
+  {cat:"ГИГИЕНА",name:"ЕЖЕДНЕВКИ 32 ШТ",pack:"32 ШТ",price:480},
+  {cat:"ГИГИЕНА",name:"ПРОКЛАДКИ НОЧНЫЕ",pack:"",price:480},
+  {cat:"ГИГИЕНА",name:"ПРОКЛАДКИ МАКСИ",pack:"",price:480},
+  {cat:"ГИГИЕНА",name:"ПРОКЛАДКИ НОРМАЛ",pack:"",price:480},
+  {cat:"ГИГИЕНА",name:"ПРОКЛАДКИ УЛЬТРАТОНКИЕ",pack:"",price:480},
+  {cat:"ГИГИЕНА",name:"САЛФЕТКИ ВЛ. ДЕТСКИЕ 72 ШТ",pack:"",price:450},
+  {cat:"ГИГИЕНА",name:"САЛФЕТКИ ВЛ. СЕМЕЙНЫЕ 72 ШТ",pack:"",price:450},
+];
+
+// ================== STATE ==================
+let cart = {};
+let payType = 'cash';
+let activeCategory = 'ВСЕ';
+const CATS = ['ВСЕ', ...new Set(PRODUCTS.map(p => p.cat))];
+
+function pid(p) { return p.cat + '||' + p.name; }
+
+// ================== TABS ==================
+function buildTabs() {
+  document.getElementById('tabsWrap').innerHTML = CATS.map(c =>
+    `<button class="tab${c===activeCategory?' active':''}" onclick="setCategory('${c.replace(/'/g,"\\'")}')">
+      ${c==='ВСЕ'?'🔍 ВСЕ':c}
+    </button>`
+  ).join('');
+}
+function setCategory(c) {
+  activeCategory = c;
+  buildTabs();
+  renderCatalog();
+  document.getElementById('catalogScroll').scrollTo(0,0);
+}
+
+// ================== CATALOG ==================
+function filterProducts() {
+  renderCatalog();
+}
+function renderCatalog() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = PRODUCTS.filter(p => {
+    const mc = activeCategory==='ВСЕ' || p.cat===activeCategory;
+    const ms = !q || p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q);
+    return mc && ms;
+  });
+  const el = document.getElementById('catalogScroll');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="no-results">Ничего не найдено 🤷</div>';
+    return;
+  }
+  const groups = {};
+  filtered.forEach(p => { if(!groups[p.cat]) groups[p.cat]=[]; groups[p.cat].push(p); });
+  let html = '';
+  for (const [cat, items] of Object.entries(groups)) {
+    html += `<div class="sec-title">${cat}</div>`;
+    items.forEach(p => {
+      const id = pid(p);
+      const qty = cart[id]?.qty || 0;
+      const key = encodeURIComponent(id);
+      html += `
+      <div class="prod-row${qty>0?' in-cart':''}">
+        <div class="prod-info">
+          <div class="prod-name">${p.name}</div>
+          ${p.pack?`<div class="prod-pack">📦 ${p.pack}</div>`:''}
+          <div class="prod-price">${p.price.toLocaleString('ru-RU')} ₸</div>
+        </div>
+        <div class="prod-ctrl">
+          <button class="ctrl-btn" onclick="chg('${key}',-1)">−</button>
+          <input class="ctrl-input" type="number" min="0" value="${qty}"
+            onchange="setQ('${key}',this.value)" inputmode="numeric">
+          <button class="ctrl-btn" onclick="chg('${key}',1)">+</button>
+        </div>
+      </div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+function chg(key, d) {
+  const id = decodeURIComponent(key);
+  const p = PRODUCTS.find(x => pid(x)===id);
+  if (!p) return;
+  const step = p.step || 1;
+  const cur = cart[id]?.qty || 0;
+  let nv;
+  if (d > 0) {
+    // Round up to next multiple of step
+    nv = cur === 0 ? step : cur + step;
+  } else {
+    nv = Math.max(0, cur - step);
+    // Round down to nearest multiple
+    if (nv > 0) nv = Math.floor(nv / step) * step;
+  }
+  if (nv===0) delete cart[id]; else cart[id]={qty:nv,price:p.price,name:p.name,step:p.step};
+  updateFab(); renderCatalog();
+}
+function setQ(key, v) {
+  const id = decodeURIComponent(key);
+  const p = PRODUCTS.find(x => pid(x)===id);
+  if (!p) return;
+  const step = p.step || 1;
+  let nv = Math.max(0, parseInt(v)||0);
+  if (nv > 0 && step > 1) nv = Math.round(nv / step) * step;
+  if (nv===0) delete cart[id]; else cart[id]={qty:nv,price:p.price,name:p.name,step:p.step};
+  updateFab();
+}
+
+// ================== FAB ==================
+function updateFab() {
+  const total = Object.values(cart).reduce((s,v)=>s+v.qty,0);
+  const fab = document.getElementById('cartFab');
+  document.getElementById('fabCount').textContent = total;
+  fab.classList.toggle('hidden', total===0);
+}
+
+// ================== NAVIGATION ==================
+function openCart() {
+  document.getElementById('screenCatalog').classList.remove('active');
+  document.getElementById('screenCart').classList.add('active');
+  renderCartScreen();
+}
+function goBack() {
+  document.getElementById('screenCart').classList.remove('active');
+  document.getElementById('screenCatalog').classList.add('active');
+  renderCatalog();
+}
+
+// ================== CART SCREEN ==================
+function renderCartScreen() {
+  const items = Object.entries(cart);
+  const total = items.reduce((s,[,v])=>s+v.qty*v.price,0);
+  document.getElementById('cartTotal').textContent = total.toLocaleString('ru-RU') + ' ₸';
+
+  const el = document.getElementById('cartItemsList');
+  if (!items.length) {
+    el.innerHTML = '<div class="cart-empty-msg">Корзина пуста</div>';
+    return;
+  }
+  el.innerHTML = items.map(([id,v]) => `
+    <div class="ci">
+      <div class="ci-name">${v.name}</div>
+      <div class="ci-right">
+        <div class="ci-qty">${v.qty} × ${v.price.toLocaleString('ru-RU')} ₸</div>
+        <div class="ci-sum">${(v.qty*v.price).toLocaleString('ru-RU')} ₸</div>
+      </div>
+      <button class="ci-del" onclick="delItem('${encodeURIComponent(id)}')">×</button>
+    </div>
+  `).join('');
+}
+function delItem(key) {
+  delete cart[decodeURIComponent(key)];
+  updateFab(); renderCartScreen();
+}
+function clearCart() {
+  if (!Object.keys(cart).length) return;
+  if (!confirm('Очистить корзину?')) return;
+  cart = {}; updateFab(); renderCartScreen();
+}
+
+// ================== PAY ==================
+function selectPay(t) {
+  payType = t;
+  document.querySelectorAll('.pay-opt').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('pay-'+t).classList.add('sel');
+}
+
+// ================== ORDER ==================
+function submitOrder() {
+  const items = Object.entries(cart);
+  if (!items.length) { alert('Добавьте хотя бы один товар!'); return; }
+  const name = document.getElementById('clientName').value.trim();
+  const phone = document.getElementById('clientPhone').value.trim();
+  const note = document.getElementById('clientNote').value.trim();
+  const now = new Date();
+  const ds = now.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const total = items.reduce((s,[,v])=>s+v.qty*v.price,0);
+  const payLabel = payType==='cash'?'Наличные 💵':'Безналичный 💳';
+
+  let t = `========================================\n`;
+  t += `        ЗАЯВКА — МАГАЗИН КАПЛЯ\n`;
+  t += `========================================\n`;
+  t += `Дата:    ${ds}\n`;
+  if (name)  t += `Клиент:  ${name}\n`;
+  if (phone) t += `Тел:     ${phone}\n`;
+  t += `Оплата:  ${payLabel}\n`;
+  if (note)  t += `Примеч:  ${note}\n`;
+  t += `----------------------------------------\n`;
+  items.forEach(([,v],i) => {
+    t += `${String(i+1).padStart(2)}. ${v.name}\n`;
+    t += `    ${v.qty} шт × ${v.price.toLocaleString('ru-RU')} ₸ = ${(v.qty*v.price).toLocaleString('ru-RU')} ₸\n`;
+  });
+  t += `========================================\n`;
+  t += `ИТОГО:   ${total.toLocaleString('ru-RU')} ₸\n`;
+  t += `========================================\n`;
+
+
+  document.getElementById('orderText').textContent = t;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function copyOrder() {
+  const text = document.getElementById('orderText').textContent;
+  // Метод работает на Android при открытии локального файла
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    const b = document.querySelector('.mbtn-copy');
+    const orig = b.textContent;
+    b.textContent = '✅ Скопировано!';
+    b.style.background = '#1A6B3C';
+    setTimeout(()=>{ b.textContent = orig; b.style.background=''; }, 2500);
+  } catch(e) {
+    alert('Не удалось скопировать. Выделите текст вручную.');
+  }
+  document.body.removeChild(ta);
+}
+function printOrder() {
+  const text = document.getElementById('orderText').textContent;
+  const w = window.open('','_blank');
+  w.document.write(`<html><head><title>Заявка</title>
+  <style>body{font-family:monospace;font-size:13px;padding:20px;white-space:pre-wrap;line-height:1.7}</style>
+  </head><body>${text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</body></html>`);
+  w.document.close(); w.print();
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+function newOrder() {
+  cart = {}; updateFab();
+  closeModal();
+  document.getElementById('clientName').value='';
+  document.getElementById('clientPhone').value='';
+  document.getElementById('clientNote').value='';
+  renderCartScreen();
+  goBack();
+}
+
+// ================== INIT ==================
+buildTabs();
+renderCatalog();
+</script>
+</body>
+</html>
