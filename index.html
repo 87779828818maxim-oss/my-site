@@ -143,12 +143,12 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe 
 .form-card h3 { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
 .form-field { margin-bottom: 10px; }
 .form-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.form-field input, .form-field textarea {
+.form-field input, .form-field textarea, .form-field select {
   width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
   border-radius: 9px; font-size: 15px; font-family: inherit;
   background: var(--bg); outline: none; color: var(--text);
 }
-.form-field input:focus, .form-field textarea:focus { border-color: var(--green); background: #fff; }
+.form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: var(--green); background: #fff; }
 .form-field textarea { resize: none; }
 
 /* PAY TOGGLE */
@@ -228,16 +228,73 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe 
 .mbtn-print { background: var(--white); border-color: var(--green); color: var(--green); }
 .mbtn-close { background: var(--white); border-color: var(--border); color: var(--text); }
 .mbtn-new { background: var(--orange); color: #fff; }
+
+/* ===== HISTORY BUTTON IN HEADER ===== */
+.hdr-history-btn {
+  background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3);
+  color: #fff; border-radius: 8px; padding: 5px 10px;
+  font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 600;
+}
+.hdr-history-btn:active { background: rgba(255,255,255,0.25); }
+
+/* ===== HISTORY SCREEN ===== */
+.hist-day-header {
+  font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--green); padding: 16px 0 6px; border-bottom: 2px solid var(--green-light);
+  margin-bottom: 8px;
+}
+.hist-card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1.5px solid var(--border); padding: 12px 14px;
+  margin-bottom: 8px; cursor: pointer; transition: border-color .15s;
+}
+.hist-card:active { border-color: var(--green); background: var(--green-light); }
+.hist-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.hist-num { font-size: 13px; font-weight: 800; color: var(--green); }
+.hist-time { font-size: 12px; color: var(--muted); }
+.hist-client { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.hist-total { font-size: 15px; font-weight: 800; color: var(--orange); }
+.hist-items-count { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.hist-empty { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 15px; }
+.hist-scroll { flex: 1; overflow-y: auto; padding: 8px 12px 24px; }
+
+/* history detail modal */
+.hist-modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  z-index: 300; align-items: flex-end; justify-content: center;
+}
+.hist-modal-overlay.show { display: flex; }
+.hist-modal {
+  background: var(--white); border-radius: 20px 20px 0 0;
+  padding: 20px 16px calc(20px + var(--safe-bottom));
+  width: 100%; max-height: 85vh; display: flex; flex-direction: column;
+}
+.hist-modal h2 { font-size: 17px; color: var(--green); margin-bottom: 12px; }
+.hist-modal pre {
+  flex: 1; overflow-y: auto; background: var(--bg); border-radius: 10px;
+  padding: 14px; font-size: 12px; font-family: 'Courier New', monospace;
+  white-space: pre-wrap; margin-bottom: 14px; line-height: 1.7;
+}
+.hist-modal-btns { display: flex; gap: 8px; flex-shrink: 0; }
+.hist-modal-btns button {
+  flex: 1; padding: 13px 6px; border-radius: 10px; font-size: 14px;
+  font-weight: 700; cursor: pointer; font-family: inherit; border: 1.5px solid transparent;
+}
+.hmbtn-copy { background: var(--green); color: #fff; }
+.hmbtn-del { background: var(--white); border-color: #e00; color: #e00; }
+.hmbtn-close { background: var(--white); border-color: var(--border); color: var(--text); }
 </style>
 </head>
 <body>
 
-<!-- ===== SCREEN 1: CATALOG ===== -->
 <div class="screen active" id="screenCatalog">
   <div class="hdr">
     <div class="hdr-top">
       <div class="hdr-logo">💧 КАПЛЯ</div>
-      <div class="hdr-badge">ИЮНЬ 2026</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="hdr-history-btn" onclick="openHistory()">📋 Заявки</button>
+        <div class="hdr-badge">ИЮНЬ 2026</div>
+      </div>
     </div>
     <div class="hdr-sub">ПОТАНИНА 15Б · 8 777 264 19 81</div>
   </div>
@@ -251,7 +308,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe 
   </button>
 </div>
 
-<!-- ===== SCREEN 2: CART ===== -->
 <div class="screen" id="screenCart">
   <div class="cart-hdr">
     <button class="back-btn" onclick="goBack()">‹</button>
@@ -260,6 +316,14 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe 
   <div class="cart-scroll">
     <div class="form-card">
       <h3>Данные клиента</h3>
+      <div class="form-field">
+        <label>Сотрудник (Папка)</label>
+        <select id="employeeSelect">
+          <option value="Татьяна">Татьяна</option>
+          <option value="Ирина">Ирина</option>
+          <option value="Зинура">Зинура</option>
+        </select>
+      </div>
       <div class="form-field">
         <label>ФИО / Название магазина</label>
         <input type="text" id="clientName" placeholder="Введите имя или название">
@@ -295,7 +359,28 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, 'Segoe 
   </div>
 </div>
 
-<!-- ===== MODAL ===== -->
+<div class="screen" id="screenHistory">
+  <div class="cart-hdr">
+    <button class="back-btn" onclick="closeHistory()">‹</button>
+    <div class="cart-hdr-title">История заявок</div>
+    <button onclick="clearAllHistory()" style="background:none;border:none;color:rgba(255,255,255,0.6);font-size:13px;cursor:pointer;padding:0 0 0 8px;">Очистить всё</button>
+  </div>
+  <div class="tabs-wrap" id="histTabsWrap" style="background: var(--green-dark); border-bottom: 1px solid rgba(255,255,255,0.1);"></div>
+  <div class="hist-scroll" id="histScroll"></div>
+</div>
+
+<div class="hist-modal-overlay" id="histModalOverlay">
+  <div class="hist-modal">
+    <h2 id="histModalTitle">Заявка</h2>
+    <pre id="histModalText"></pre>
+    <div class="hist-modal-btns">
+      <button class="hmbtn-copy" onclick="copyHistOrder()">📋 Копировать</button>
+      <button class="hmbtn-del" onclick="deleteHistOrder()">🗑 Удалить</button>
+      <button class="hmbtn-close" onclick="closeHistModal()">✕</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal">
     <h2>✅ Заявка сформирована</h2>
@@ -483,9 +568,38 @@ const PRODUCTS = [
 let cart = {};
 let payType = 'cash';
 let activeCategory = 'ВСЕ';
+let activeHistFolder = 'ВСЕ';
 const CATS = ['ВСЕ', ...new Set(PRODUCTS.map(p => p.cat))];
 
 function pid(p) { return p.cat + '||' + p.name; }
+
+// ================== ORDER HISTORY (localStorage) ==================
+function getOrders() {
+  try { return JSON.parse(localStorage.getItem('kapla_orders') || '[]'); } catch(e) { return []; }
+}
+function saveOrders(orders) {
+  localStorage.setItem('kapla_orders', JSON.stringify(orders));
+}
+function getNextOrderNum() {
+  const orders = getOrders();
+  if (!orders.length) return 1;
+  return Math.max(...orders.map(o => o.num || 0)) + 1;
+}
+function saveOrderToHistory(text, num, total, clientName, itemsCount, employee) {
+  const orders = getOrders();
+  orders.unshift({
+    num,
+    text,
+    total,
+    clientName: clientName || 'Без имени',
+    itemsCount,
+    employee: employee || 'Татьяна',
+    ts: Date.now()
+  });
+  saveOrders(orders);
+}
+
+let currentHistOrderIndex = null;
 
 // ================== TABS ==================
 function buildTabs() {
@@ -554,11 +668,9 @@ function chg(key, d) {
   const cur = cart[id]?.qty || 0;
   let nv;
   if (d > 0) {
-    // Round up to next multiple of step
     nv = cur === 0 ? step : cur + step;
   } else {
     nv = Math.max(0, cur - step);
-    // Round down to nearest multiple
     if (nv > 0) nv = Math.floor(nv / step) * step;
   }
   if (nv===0) delete cart[id]; else cart[id]={qty:nv,price:p.price,name:p.name,step:p.step};
@@ -638,6 +750,7 @@ function selectPay(t) {
 function submitOrder() {
   const items = Object.entries(cart);
   if (!items.length) { alert('Добавьте хотя бы один товар!'); return; }
+  const employee = document.getElementById('employeeSelect').value;
   const name = document.getElementById('clientName').value.trim();
   const phone = document.getElementById('clientPhone').value.trim();
   const note = document.getElementById('clientNote').value.trim();
@@ -645,31 +758,34 @@ function submitOrder() {
   const ds = now.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const total = items.reduce((s,[,v])=>s+v.qty*v.price,0);
   const payLabel = payType==='cash'?'Наличные 💵':'Безналичный 💳';
+  const orderNum = getNextOrderNum();
 
   let t = `========================================\n`;
   t += `        ЗАЯВКА — МАГАЗИН КАПЛЯ\n`;
   t += `========================================\n`;
-  t += `Дата:    ${ds}\n`;
-  if (name)  t += `Клиент:  ${name}\n`;
-  if (phone) t += `Тел:     ${phone}\n`;
-  t += `Оплата:  ${payLabel}\n`;
-  if (note)  t += `Примеч:  ${note}\n`;
+  t += `№ заявки:  ${orderNum}\n`;
+  t += `Папка/Сотр:${employee}\n`;
+  t += `Дата:      ${ds}\n`;
+  if (name)  t += `Клиент:    ${name}\n`;
+  if (phone) t += `Тел:       ${phone}\n`;
+  t += `Оплата:    ${payLabel}\n`;
+  if (note)  t += `Примеч:    ${note}\n`;
   t += `----------------------------------------\n`;
   items.forEach(([,v],i) => {
     t += `${String(i+1).padStart(2)}. ${v.name}\n`;
     t += `    ${v.qty} шт × ${v.price.toLocaleString('ru-RU')} ₸ = ${(v.qty*v.price).toLocaleString('ru-RU')} ₸\n`;
   });
   t += `========================================\n`;
-  t += `ИТОГО:   ${total.toLocaleString('ru-RU')} ₸\n`;
+  t += `ИТОГО:     ${total.toLocaleString('ru-RU')} ₸\n`;
   t += `========================================\n`;
 
+  saveOrderToHistory(t, orderNum, total, name, items.length, employee);
 
   document.getElementById('orderText').textContent = t;
   document.getElementById('modalOverlay').classList.add('show');
 }
 function copyOrder() {
   const text = document.getElementById('orderText').textContent;
-  // Метод работает на Android при открытии локального файла
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
@@ -700,11 +816,133 @@ function closeModal() { document.getElementById('modalOverlay').classList.remove
 function newOrder() {
   cart = {}; updateFab();
   closeModal();
+  document.getElementById('employeeSelect').selectedIndex = 0;
   document.getElementById('clientName').value='';
   document.getElementById('clientPhone').value='';
   document.getElementById('clientNote').value='';
   renderCartScreen();
   goBack();
+}
+
+// ================== HISTORY SCREEN ==================
+function openHistory() {
+  activeHistFolder = 'ВСЕ';
+  document.getElementById('screenCatalog').classList.remove('active');
+  document.getElementById('screenHistory').classList.add('active');
+  renderHistory();
+}
+function closeHistory() {
+  document.getElementById('screenHistory').classList.remove('active');
+  document.getElementById('screenCatalog').classList.add('active');
+}
+
+function setHistFolder(folderName) {
+  activeHistFolder = folderName;
+  renderHistory();
+}
+
+function renderHistory() {
+  let orders = getOrders();
+  
+  const folders = ['ВСЕ', 'Татьяна', 'Ирина', 'Зинура'];
+  const tabsEl = document.getElementById('histTabsWrap');
+  if (tabsEl) {
+    tabsEl.innerHTML = folders.map(f => 
+      `<button class="tab${f===activeHistFolder?' active':''}" onclick="setHistFolder('${f}')">
+        ${f==='ВСЕ'?'📂 ВСЕ':'📁 '+f}
+      </button>`
+    ).join('');
+  }
+
+  if (activeHistFolder !== 'ВСЕ') {
+    orders = orders.filter(o => o.employee === activeHistFolder);
+  }
+
+  const el = document.getElementById('histScroll');
+  if (!orders.length) {
+    el.innerHTML = `<div class="hist-empty">📭 В папке "${activeHistFolder}" заявок пока нет.</div>`;
+    return;
+  }
+
+  const days = {};
+  orders.forEach((o, idx) => {
+    const d = new Date(o.ts);
+    const key = d.toLocaleDateString('ru-RU', {day:'2-digit', month:'long', year:'numeric'});
+    if (!days[key]) days[key] = [];
+    const originalOrders = getOrders();
+    const origIdx = originalOrders.findIndex(orig => orig.ts === o.ts && orig.num === o.num);
+    days[key].push({...o, idx: origIdx});
+  });
+
+  let html = '';
+  for (const [day, list] of Object.entries(days)) {
+    html += `<div class="hist-day-header">📅 ${day}</div>`;
+    list.forEach(o => {
+      const time = new Date(o.ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+      html += `
+      <div class="hist-card" onclick="openHistOrder(${o.idx})">
+        <div class="hist-card-top">
+          <div class="hist-num">Заявка №${o.num} [Папка: ${o.employee || 'Татьяна'}]</div>
+          <div class="hist-time">${time}</div>
+        </div>
+        <div class="hist-client">${o.clientName}</div>
+        <div class="hist-total">${o.total.toLocaleString('ru-RU')} ₸</div>
+        <div class="hist-items-count">${o.itemsCount} ${pluralItems(o.itemsCount)}</div>
+      </div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+function pluralItems(n) {
+  if (n % 10 === 1 && n % 100 !== 11) return 'позиция';
+  if ([2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100)) return 'позиции';
+  return 'позиций';
+}
+
+function openHistOrder(idx) {
+  const orders = getOrders();
+  const o = orders[idx];
+  if (!o) return;
+  currentHistOrderIndex = idx;
+  document.getElementById('histModalTitle').textContent = `Заявка №${o.num}`;
+  document.getElementById('histModalText').textContent = o.text;
+  document.getElementById('histModalOverlay').classList.add('show');
+}
+function closeHistModal() {
+  document.getElementById('histModalOverlay').classList.remove('show');
+  currentHistOrderIndex = null;
+}
+function copyHistOrder() {
+  const text = document.getElementById('histModalText').textContent;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try {
+    document.execCommand('copy');
+    const b = document.querySelector('.hmbtn-copy');
+    const orig = b.textContent;
+    b.textContent = '✅ Скопировано!';
+    b.style.background = '#1A6B3C';
+    setTimeout(()=>{ b.textContent = orig; b.style.background=''; }, 2500);
+  } catch(e) { alert('Не удалось скопировать. Выделите текст вручную.'); }
+  document.body.removeChild(ta);
+}
+function deleteHistOrder() {
+  if (currentHistOrderIndex === null) return;
+  if (!confirm('Удалить эту заявку из истории?')) return;
+  const orders = getOrders();
+  orders.splice(currentHistOrderIndex, 1);
+  saveOrders(orders);
+  closeHistModal();
+  renderHistory();
+}
+function clearAllHistory() {
+  if (!confirm('Удалить все заявки из истории?')) return;
+  localStorage.removeItem('kapla_orders');
+  renderHistory();
 }
 
 // ================== INIT ==================
